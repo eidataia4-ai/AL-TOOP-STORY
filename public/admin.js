@@ -2,7 +2,8 @@ const $=s=>document.querySelector(s);let token=localStorage.getItem("alToopMerch
 const headers=()=>({"Content-Type":"application/json",Authorization:"Bearer "+token});
 async function api(url,opts={}){const r=await fetch("/api"+url,{...opts,headers:{...headers(),...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||"حدث خطأ");return d}
 function money(v){return Number(v||0).toLocaleString("en-US")+" ج.م"}
-function showDashboard(){ $("#loginPanel").hidden=true;$("#dashboard").hidden=false;$("#logout").hidden=false;loadAll().catch(e=>alert(e.message))}
+function activateTab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!=="tab-"+name);if(name==="products")$("#productName").focus({preventScroll:true})}
+function showDashboard(){ $("#loginPanel").hidden=true;$("#dashboard").hidden=false;$("#logout").hidden=false;activateTab("overview");loadAll().catch(e=>alert(e.message))}
 $("#loginForm").onsubmit=async e=>{e.preventDefault();$("#loginError").textContent="";try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#email").value,password:$("#password").value,role:"merchant"})}).then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error);return x});token=d.token;localStorage.setItem("alToopMerchantToken",token);showDashboard()}catch(e){$("#loginError").textContent=e.message}};
 $("#logout").onclick=()=>{localStorage.removeItem("alToopMerchantToken");token="";location.reload()};
 async function loadAll(){const [p,o,s]=await Promise.all([api("/products"),api("/orders"),api("/admin/stats")]);products=p.products||[];renderProducts();renderOrders(o.orders||[]);const x=s.stats||{};$("#allOrders").textContent=x.all_orders||0;$("#newOrders").textContent=x.new_orders||0;$("#productsCount").textContent=x.products_count||0;$("#sales").textContent=money(x.delivered_sales)}
@@ -18,3 +19,8 @@ $("#orderList").onchange=async e=>{const s=e.target.closest("[data-status]");if(
 $("#orderList").onclick=async e=>{const b=e.target.closest("[data-order-delete]");if(b&&confirm("حذف الطلب نهائياً؟")){try{await api("/orders/"+b.dataset.orderDelete,{method:"DELETE"});await loadAll()}catch(e){alert(e.message)}}};
 $("#refresh").onclick=()=>loadAll().catch(e=>alert(e.message));
 if(token){api("/auth/me").then(d=>{if(d.user.role!=="merchant")throw Error("الحساب ليس حساب تاجر");showDashboard()}).catch(()=>{localStorage.removeItem("alToopMerchantToken");token=""})}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.go)));
+$("#productSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll("#productList .item").forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(q))});
+$("#refreshSettings").onclick=()=>loadAll().then(()=>alert("تم تحديث البيانات.")).catch(e=>alert(e.message));
+$("#settingsLogout").onclick=()=>$("#logout").click();

@@ -22,7 +22,7 @@ $("#clearCartBtn").onclick=()=>{if(cart.length&&confirm("تأكيد إفراغ �
 $("#checkoutForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!cart.length){alert("السلة فارغة، أضف منتجات الأول.");closeCheckout();return}
- const name=$("#customerName").value.trim(),phone=$("#customerPhone").value.trim(),address=$("#customerAddress").value.trim(),notes=$("#orderNotes").value.trim(),normalized=phone.replace(/[\\s()+-]/g,"").replace(/^\\+?20/,"").replace(/^0/,"");
+ const name=$("#customerName").value.trim(),phone=$("#customerPhone").value.trim(),address=$("#customerAddress").value.trim(),notes=$("#orderNotes").value.trim(),normalized=phone.replace(/[\s()+-]/g,"").replace(/^\+?20/,"").replace(/^0/,"");
  if(name.length<2){alert("اكتب الاسم بالكامل بشكل صحيح.");$("#customerName").focus();return}
  if(!/^1[0125][0-9]{8}$/.test(normalized)){alert("من فضلك أدخل رقم موبايل مصري صحيح.");$("#customerPhone").focus();return}
  if(address.length<5){alert("اكتب عنوان التوصيل بالتفصيل.");$("#customerAddress").focus();return}
@@ -31,7 +31,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,address,notes,items:cart.map(x=>({id:x.id,qty:x.qty}))})});
   let d={};try{d=await r.json()}catch{}
   if(!r.ok)throw new Error(d.error||"تعذر تسجيل الطلب. راجع البيانات وحاول مرة أخرى.");
-  const o=d.order||{},code=o.order_code||o.code||o.id,lines=(o.items||[]).map(x=>`• ${x.name} × ${x.qty} = ${(Number(x.price)*Number(x.qty)).toLocaleString("en-US")} ج.م`).join("\\n");
+  const o=d.order||{},code=o.order_code||o.code||o.id,lines=(o.items||[]).map(x=>`• ${x.name} × ${x.qty} = ${(Number(x.price)*Number(x.qty)).toLocaleString("en-US")} ج.م`).join("\n");
   const msg=`طلب جديد من AL_TOOP - STORY
 رقم الطلب: ${code}
 الاسم: ${name}

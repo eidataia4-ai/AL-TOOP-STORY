@@ -98,7 +98,9 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
   const customerName=clean(name),customerPhone=clean(phone),deliveryAddress=clean(address);
   const phoneDigits=customerPhone.replace(/[^0-9]/g,'');
   if(customerName.length<2||customerName.length>100)return res.status(400).json({error:'اكتب اسم العميل بشكل صحيح (من حرفين إلى 100 حرف).',field:'name'});
-  if(!/^\\+?[0-9 ()-]{8,20}$/.test(customerPhone)||phoneDigits.length<10||phoneDigits.length>14)return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم الموبايل مع كود الدولة أو بدونه.',field:'phone'});
+  const localPhone=phoneDigits.startsWith('20')?phoneDigits.slice(2):phoneDigits;
+  const normalizedPhone=localPhone.startsWith('0')?localPhone.slice(1):localPhone;
+  if(!/^[0-9 +()-]{10,20}$/.test(customerPhone)||!/^1[0125][0-9]{8}$/.test(normalizedPhone))return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم موبايل مصري 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015، بدون كود الدولة.',field:'phone'});
   if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل (5 أحرف على الأقل).',field:'address'});
   if(!Array.isArray(items)||!items.length||items.length>50)return res.status(400).json({error:'السلة فارغة أو عدد المنتجات غير صالح. ارجع للسلة وأضف المنتجات من جديد.',field:'items'});
   let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'al-toop-story'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}

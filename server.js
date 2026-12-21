@@ -146,4 +146,10 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{const 
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
 const port=Number(process.env.PORT)||3000;
-initialize().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`Minarat Al-Islam API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
+export default app;
+const initialization = initialize();
+if (process.env.VERCEL === '1') {
+  await initialization;
+} else {
+  initialization.then(()=>app.listen(port,'0.0.0.0',()=>console.log(`Minarat Al-Islam API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
+}

@@ -50,14 +50,14 @@ async function initialize() {
   const count = await pool.query('SELECT COUNT(*)::int AS n FROM products WHERE active=true');
   if (count.rows[0].n === 0) {
     const starter = [
-      ['المصحف الشريف','مصحف للقراءة والتدبر، مع تحديد نوع الطبعة عند الإضافة.','كتب ومصاحف',180,'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=700&q=80'],
-      ['سجادة صلاة','سجادة صلاة للاستخدام اليومي.','عبادات',240,'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=700&q=80'],
-      ['سبحة أنيقة','سبحة بتصميم بسيط كهدية أو للاستخدام الشخصي.','عبادات',95,'https://images.unsplash.com/photo-1604881991720-f91add269bed?auto=format&fit=crop&w=700&q=80'],
-      ['كتاب في السيرة النبوية','كتاب تعليمي، أضف بيانات المؤلف والطبعة قبل البيع.','كتب ومصاحف',160,'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80'],
-      ['حامل مصحف خشبي','حامل للمصحف أثناء القراءة.','عبادات',210,'https://images.unsplash.com/photo-1584286595398-a59f21d313a4?auto=format&fit=crop&w=700&q=80'],
-      ['هدية إسلامية','هدية ذات طابع إسلامي بتصميم هادئ.','هدايا إسلامية',190,'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=700&q=80'],
-      ['بطاقات تعليمية','بطاقات للمراجعة والتعلم، مع توضيح محتواها عند الإضافة.','تعليم',75,'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=700&q=80'],
-      ['علبة هدايا','علبة لتجهيز هدية إسلامية.','هدايا إسلامية',130,'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=700&q=80']
+      ['طقم صيني 36 قطعة','طقم سفرة أنيق مناسب للاستخدام اليومي والعزومات.','أطقم صيني',2850,'https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=700&q=80'],
+      ['طقم حلل استانلس','طقم حلل للمطبخ بتصميم عملي.','حلل وطاسات',1950,'https://images.unsplash.com/photo-1584990347449-a9f3f2f9f4c3?auto=format&fit=crop&w=700&q=80'],
+      ['طقم طاسات جرانيت','طاسات بأحجام مختلفة للاستخدام اليومي.','حلل وطاسات',980,'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=700&q=80'],
+      ['طقم أطباق تقديم','أطباق تقديم بأشكال أنيقة للسفرة.','أطباق وأكواب',650,'https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=700&q=80'],
+      ['طقم أكواب زجاج','أكواب زجاج للمشروبات الساخنة والباردة.','أطباق وأكواب',320,'https://images.unsplash.com/photo-1514228742587-6b1558fCCA3d?auto=format&fit=crop&w=700&q=80'],
+      ['طقم معالق','طقم معالق وشوك وسكاكين للمطبخ.','رفايع ومستلزمات',450,'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=700&q=80'],
+      ['منظم مطبخ','منظم عملي لترتيب أدوات المطبخ.','رفايع ومستلزمات',175,'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=80'],
+      ['طقم توابل','علب توابل لتنظيم المطبخ.','رفايع ومستلزمات',290,'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=80']
     ];
     for (const p of starter) await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5)', p);
   }
@@ -91,7 +91,7 @@ app.post('/api/auth/login', asyncRoute(async (req,res)=>{
 app.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{const {rows}=await pool.query('SELECT id,name,email,phone,role FROM users WHERE id=$1',[req.user.sub]);if(!rows[0])return res.status(401).json({error:'الحساب غير موجود.'});res.json({user:rows[0]});}));
 
 app.get('/api/products',asyncRoute(async(_req,res)=>{const {rows}=await pool.query('SELECT id,name,description AS desc,category,price::float AS price,image AS img FROM products WHERE active=true ORDER BY created_at DESC');res.json({products:rows});}));
-app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!['كتب ومصاحف','عبادات','هدايا إسلامية','تعليم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
+app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!['أطقم صيني','حلل وطاسات','أطباق وأكواب','رفايع ومستلزمات'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
 app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!['كتب ومصاحف','عبادات','هدايا إسلامية','تعليم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
 app.delete('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id);const result=await pool.query('UPDATE products SET active=false,updated_at=NOW() WHERE id=$1 AND active=true',[id]);if(!result.rowCount)return res.status(404).json({error:'المنتج غير موجود.'});res.json({ok:true});}));
 

@@ -1,0 +1,20 @@
+name: Validate Minarat Al-Islam (security update)
+on:
+  push:
+    branches: [feature/minarat-al-islam]
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock=false
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check index.js
+          node --check public/script.js
+          node --check public/admin.js

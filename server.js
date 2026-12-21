@@ -29,11 +29,11 @@ app.use('/api/orders', rateLimit({ windowMs: 15*60*1000, limit: 40, standardHead
 
 const asyncRoute = fn => (req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const clean = v => String(v ?? '').trim();
-const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'al-toop-story' });
+const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'minarat-al-islam' });
 function auth(req,res,next) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
-  try { req.user = jwt.verify(token, process.env.JWT_SECRET, { issuer:'al-toop-story' }); next(); }
+  try { req.user = jwt.verify(token, process.env.JWT_SECRET, { issuer:'minarat-al-islam' }); next(); }
   catch { return res.status(401).json({ error:'جلسة الدخول غير صالحة. سجل الدخول مرة أخرى.' }); }
 }
 const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : res.status(403).json({ error:'هذه الصفحة مخصصة للتاجر.' });
@@ -45,18 +45,19 @@ async function initialize() {
   await pool.query(schema);
   const email = clean(process.env.MERCHANT_EMAIL).toLowerCase();
   const hash = await bcrypt.hash(process.env.MERCHANT_PASSWORD, 12);
-  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'AL_TOOP Store Owner', email, hash]);
-  const count = await pool.query('SELECT COUNT(*)::int AS n FROM products');
+  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'Minarat Al-Islam Admin', email, hash]);
+  await pool.query("UPDATE products SET active=false, updated_at=NOW() WHERE category IN ('ديكور','إكسسوارات','تنظيم') AND active=true");
+  const count = await pool.query('SELECT COUNT(*)::int AS n FROM products WHERE active=true');
   if (count.rows[0].n === 0) {
     const starter = [
-      ['فازة سيراميك بملمس طبيعي','قطعة هادئة تضيف لمسة فنية.','ديكور',320,'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=700&q=80'],
-      ['صينية تقديم أنيقة','تفاصيل عملية بتصميم عصري.','إكسسوارات',260,'https://images.unsplash.com/photo-1603199506016-b9a594b593c0?auto=format&fit=crop&w=700&q=80'],
-      ['شمعدان ديكوري','أجواء دافئة في أي مساحة.','ديكور',185,'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=700&q=80'],
-      ['منظم أغراض متعدد الاستخدام','ترتيب أنيق للتفاصيل اليومية.','تنظيم',145,'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=700&q=80'],
-      ['قطعة ديكور للطاولة','لمسة بسيطة بتأثير جميل.','ديكور',290,'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=700&q=80'],
-      ['إكسسوار منزلي مميز','اختيار أنيق لمحبي التفاصيل.','إكسسوارات',210,'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=700&q=80'],
-      ['سلة تنظيم طبيعية','عملية وتناسب مختلف الأركان.','تنظيم',175,'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=700&q=80'],
-      ['إضافة صغيرة لبيتك','تفصيلة تكمل حكاية المكان.','إكسسوارات',120,'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80']
+      ['المصحف الشريف','مصحف للقراءة والتدبر، مع تحديد نوع الطبعة عند الإضافة.','كتب ومصاحف',180,'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=700&q=80'],
+      ['سجادة صلاة','سجادة صلاة للاستخدام اليومي.','عبادات',240,'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=700&q=80'],
+      ['سبحة أنيقة','سبحة بتصميم بسيط كهدية أو للاستخدام الشخصي.','عبادات',95,'https://images.unsplash.com/photo-1604881991720-f91add269bed?auto=format&fit=crop&w=700&q=80'],
+      ['كتاب في السيرة النبوية','كتاب تعليمي، أضف بيانات المؤلف والطبعة قبل البيع.','كتب ومصاحف',160,'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80'],
+      ['حامل مصحف خشبي','حامل للمصحف أثناء القراءة.','عبادات',210,'https://images.unsplash.com/photo-1584286595398-a59f21d313a4?auto=format&fit=crop&w=700&q=80'],
+      ['هدية إسلامية','هدية ذات طابع إسلامي بتصميم هادئ.','هدايا إسلامية',190,'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=700&q=80'],
+      ['بطاقات تعليمية','بطاقات للمراجعة والتعلم، مع توضيح محتواها عند الإضافة.','تعليم',75,'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=700&q=80'],
+      ['علبة هدايا','علبة لتجهيز هدية إسلامية.','هدايا إسلامية',130,'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=700&q=80']
     ];
     for (const p of starter) await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5)', p);
   }
@@ -64,7 +65,8 @@ async function initialize() {
 
 app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.get(['/admin','/merchant'], (_req,res)=>res.sendFile(path.join(publicDir,'admin.html')));
-app.get('/api/health', asyncRoute(async (_req,res)=>{ await pool.query('SELECT 1'); res.json({ ok:true, service:'AL_TOOP - STORY API', database:'connected' }); }));
+app.get('/api/settings', (_req,res)=>res.json({ brand:'منارة الإسلام', whatsapp:process.env.STORE_WHATSAPP||'' }));
+app.get('/api/health', asyncRoute(async (_req,res)=>{ await pool.query('SELECT 1'); res.json({ ok:true, service:'Minarat Al-Islam API', database:'connected' }); }));
 
 app.post('/api/auth/register', asyncRoute(async (req,res)=>{
   const name=clean(req.body.name), email=clean(req.body.email).toLowerCase(), phone=clean(req.body.phone), password=String(req.body.password||'');
@@ -89,8 +91,8 @@ app.post('/api/auth/login', asyncRoute(async (req,res)=>{
 app.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{const {rows}=await pool.query('SELECT id,name,email,phone,role FROM users WHERE id=$1',[req.user.sub]);if(!rows[0])return res.status(401).json({error:'الحساب غير موجود.'});res.json({user:rows[0]});}));
 
 app.get('/api/products',asyncRoute(async(_req,res)=>{const {rows}=await pool.query('SELECT id,name,description AS desc,category,price::float AS price,image AS img FROM products WHERE active=true ORDER BY created_at DESC');res.json({products:rows});}));
-app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!['ديكور','إكسسوارات','تنظيم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
-app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!['ديكور','إكسسوارات','تنظيم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
+app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!['كتب ومصاحف','عبادات','هدايا إسلامية','تعليم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
+app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!['كتب ومصاحف','عبادات','هدايا إسلامية','تعليم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
 app.delete('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id);const result=await pool.query('UPDATE products SET active=false,updated_at=NOW() WHERE id=$1 AND active=true',[id]);if(!result.rowCount)return res.status(404).json({error:'المنتج غير موجود.'});res.json({ok:true});}));
 
 app.post('/api/orders',asyncRoute(async(req,res)=>{
@@ -103,7 +105,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
   if(!/^[0-9 +()-]{10,20}$/.test(customerPhone)||!/^1[0125][0-9]{8}$/.test(normalizedPhone))return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم موبايل مصري 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015، بدون كود الدولة.',field:'phone'});
   if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل (5 أحرف على الأقل).',field:'address'});
   if(!Array.isArray(items)||!items.length||items.length>50)return res.status(400).json({error:'السلة فارغة أو عدد المنتجات غير صالح. ارجع للسلة وأضف المنتجات من جديد.',field:'items'});
-  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'al-toop-story'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
+  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'minarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
   const ids=[...new Set(items.map(x=>Number(x?.id)))];
   if(ids.some(x=>!Number.isSafeInteger(x)||x<=0))return res.status(400).json({error:'تعذر تحديد أحد المنتجات في السلة. احذف المنتجات من السلة وأضفها مرة أخرى.',field:'product_id'});
   const client=await pool.connect();
@@ -144,4 +146,4 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{const 
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
 const port=Number(process.env.PORT)||3000;
-initialize().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`AL_TOOP API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
+initialize().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`Minarat Al-Islam API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
